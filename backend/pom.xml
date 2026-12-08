@@ -104,6 +104,67 @@
 					<argLine>@{argLine} -javaagent:${org.mockito:mockito-core:jar} -Xshare:off</argLine>
 				</configuration>
 			</plugin>
+			<!--
+				Spotless: an automatic code formatter and format checker.
+				What: it compares every Java file against one agreed style and
+				either reports the differences (check) or fixes them (apply).
+				Why: formatting is decided by a tool, not by people. Code reviews
+				then focus on logic, and diffs only show real changes, never
+				spaces or import order. A customer's team can run the same
+				command and get the same result.
+				Version: pinned to a fixed release so every laptop and CI run
+				formats code exactly the same way.
+			-->
+			<plugin>
+				<groupId>com.diffplug.spotless</groupId>
+				<artifactId>spotless-maven-plugin</artifactId>
+				<version>3.12.0</version>
+				<configuration>
+					<!-- Rules for Java source files. -->
+					<java>
+						<!--
+							Which files to format: our production code and our tests.
+							Generated code in target/ is left alone on purpose.
+						-->
+						<includes>
+							<include>src/main/java/**/*.java</include>
+							<include>src/test/java/**/*.java</include>
+						</includes>
+						<!--
+							Google Java Format: a widely used, published Java style
+							with almost no options, so there is nothing to argue
+							about. No version is given here, so Spotless uses the
+							default version tested with plugin 3.12.0. Pinning the
+							plugin version above pins this one too.
+						-->
+						<googleJavaFormat/>
+						<!--
+							Deletes import lines that the code never uses.
+							A reader might think the compiler catches these. It
+							does not; unused imports compile fine and just add noise.
+						-->
+						<removeUnusedImports/>
+					</java>
+				</configuration>
+				<executions>
+					<execution>
+						<!--
+							Runs "spotless:check" during the verify phase.
+							Why verify: CI runs ./mvnw -B verify, so badly formatted
+							code fails the build and cannot be merged into main.
+							check only reports problems; it never changes files,
+							so CI never edits code behind your back.
+							To fix a failure locally, run: .\mvnw spotless:apply
+							then commit the reformatted files.
+						-->
+						<id>spotless-check</id>
+						<phase>verify</phase>
+						<goals>
+							<goal>check</goal>
+						</goals>
+					</execution>
+				</executions>
+			</plugin>
 		</plugins>
 	</build>
 
