@@ -31,8 +31,8 @@
 		<!--
 			Empty default for the argLine property used by Surefire below.
 			Why: Surefire's @{argLine} fails if the property does not exist.
-			Later, JaCoCo (code coverage) will fill this property with its own
-			agent, and @{argLine} will pass that value through automatically.
+			JaCoCo's prepare-agent step (see the JaCoCo plugin below) fills this
+			property with its own agent, and @{argLine} passes it to the tests.
 		-->
 		<argLine/>
 	</properties>
@@ -86,7 +86,7 @@
 			<!--
 				Surefire runs the unit tests during "mvn test" and "mvn verify".
 				argLine is the list of extra options passed to the test JVM:
-				  @{argLine}   keeps any options other plugins add (JaCoCo later).
+				  @{argLine}   keeps options other plugins add, here the JaCoCo agent.
 				               The @{...} form is read late, at test time, which
 				               ${...} would not do.
 				  -javaagent   loads Mockito as a Java agent when the JVM starts.
@@ -295,6 +295,109 @@
 						<goals>
 							<goal>check</goal>
 						</goals>
+					</execution>
+				</executions>
+			</plugin>
+			<!--
+				JaCoCo: measures code coverage, meaning which lines of our
+				production code actually ran while the tests ran.
+				Why: coverage shows code no test touches. A customer's team
+				reviewing this repo will ask "how do you know this works?"
+				and a coverage floor in CI is part of the answer.
+				A reader might think 100% coverage means no bugs. It does not;
+				it only proves the lines ran, not that the tests checked the
+				right results. Treat it as a floor, not a goal.
+				Version: 0.8.16 is the latest release and supports Java 21.
+			-->
+			<plugin>
+				<groupId>org.jacoco</groupId>
+				<artifactId>jacoco-maven-plugin</artifactId>
+				<version>0.8.16</version>
+				<!--
+					Plugin level configuration applies to every execution below,
+					so the report and the check both use the same exclusions.
+				-->
+				<configuration>
+					<excludes>
+						<!--
+							DisputeTrackerApplication is bootstrap code: main() only
+							hands control to Spring Boot and holds no business logic.
+							Tests start Spring a different way, so main() never runs
+							in a test, and testing it would only test Spring itself.
+							Excluding the app's entry class is standard practice.
+							A reader might think we are hiding untested code. We are
+							not: every class we write from Phase 1 onward is measured,
+							and no other exclusion should be added without a reason
+							written next to it, like this one.
+							The path is the compiled .class file, using slashes.
+						-->
+						<exclude>com/harborpoint/disputetracker/DisputeTrackerApplication.class</exclude>
+					</excludes>
+				</configuration>
+				<executions>
+					<execution>
+						<!--
+							prepare-agent: runs at the start of the build and puts
+							the JaCoCo Java agent into the argLine property.
+							Surefire's argLine above starts with @{argLine}, so the
+							test JVM loads BOTH agents: JaCoCo (records which lines
+							run) and Mockito (lets tests create mocks).
+							A reader might get wrong: if Surefire's argLine did not
+							include @{argLine}, JaCoCo would silently record nothing
+							and the report would show 0%.
+						-->
+						<id>jacoco-prepare-agent</id>
+						<goals>
+							<goal>prepare-agent</goal>
+						</goals>
+					</execution>
+					<execution>
+						<!--
+							report: turns the raw data recorded during the tests
+							(target/jacoco.exec) into readable reports in
+							target/site/jacoco: index.html for people to open in a
+							browser, and jacoco.xml for tools to read.
+							Bound to the test phase so it runs right after tests.
+						-->
+						<id>jacoco-report</id>
+						<phase>test</phase>
+						<goals>
+							<goal>report</goal>
+						</goals>
+					</execution>
+					<execution>
+						<!--
+							check: fails the build if coverage is below the rule.
+							Bound to verify, next to Spotless, Checkstyle and
+							SpotBugs, so CI blocks a merge that drops coverage.
+						-->
+						<id>jacoco-check</id>
+						<phase>verify</phase>
+						<goals>
+							<goal>check</goal>
+						</goals>
+						<configuration>
+							<rules>
+								<rule>
+									<!-- BUNDLE means the whole module, measured as one total. -->
+									<element>BUNDLE</element>
+									<limits>
+										<limit>
+											<!--
+												LINE + COVEREDRATIO: the share of code lines
+												that ran during tests, from 0.00 to 1.00.
+												0.70 means at least 70% of lines must run.
+												No exclusions yet: we want the honest number
+												first, then decide together how to handle it.
+											-->
+											<counter>LINE</counter>
+											<value>COVEREDRATIO</value>
+											<minimum>0.70</minimum>
+										</limit>
+									</limits>
+								</rule>
+							</rules>
+						</configuration>
 					</execution>
 				</executions>
 			</plugin>
