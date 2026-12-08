@@ -1,0 +1,42 @@
+# Dependabot configuration.
+#
+# What it does: once a week, Dependabot checks whether newer versions of
+# our dependencies exist and opens a pull request for each update.
+# Each PR runs through CI like any other change, so an update that
+# breaks the build is caught before it can be merged.
+#
+# Why it matters: pinned versions keep builds repeatable, but pins go
+# stale and miss security fixes. Dependabot keeps pins fresh without
+# anyone having to remember to check.
+
+# Version 2 is the only supported format of this file.
+version: 2
+
+updates:
+  # Java libraries and Maven plugins declared in backend/pom.xml.
+  - package-ecosystem: maven
+    # Folder that contains pom.xml, relative to the repository root.
+    directory: /backend
+    schedule:
+      # Weekly is a calm pace for a small project. Security fixes are
+      # raised separately by Dependabot security updates when enabled.
+      interval: weekly
+    # At most 5 open update PRs at a time, so reviews stay manageable.
+    open-pull-requests-limit: 5
+    commit-message:
+      # Conventional commit format. prefix sets the type, and
+      # include: scope adds "(deps)", so messages read like
+      # "chore(deps): bump spotbugs-maven-plugin from 4.10.5.0 to 4.10.6.0".
+      prefix: chore
+      include: scope
+
+  # GitHub Actions used in .github/workflows (checkout, setup-java, etc.).
+  - package-ecosystem: github-actions
+    # "/" means the repository root; Dependabot finds .github/workflows.
+    directory: /
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
+    commit-message:
+      prefix: chore
+      include: scope
