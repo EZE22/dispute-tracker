@@ -1,0 +1,75 @@
+# Continuous Integration (CI) workflow for the dispute tracker.
+#
+# What it does: on every pull request to main and every push to main,
+# GitHub starts a fresh Linux machine, installs Java 21, and runs the
+# full Maven build (compile, tests, packaging checks) for the backend.
+#
+# Why it matters: main is protected by a ruleset that requires this
+# workflow to pass. Broken code cannot be merged, so main always builds.
+#
+# Rule: CI never needs an API key or a running model. Tests use fakes.
+
+# The display name shown in the GitHub Actions tab.
+name: CI
+
+# "on" lists the events that start this workflow.
+on:
+  # Runs when a pull request targets main, so we test changes BEFORE merge.
+  pull_request:
+    branches: [main]
+  # Runs again after a merge lands on main, so we know main itself is green.
+  push:
+    branches: [main]
+
+# Least privilege: this workflow only needs to read the code.
+# A reader might think write access is needed to report a check result.
+# It is not; GitHub reports check status on its own.
+permissions:
+  contents: read
+
+jobs:
+  # The job id "build" is the status check name the ruleset requires.
+  # Renaming it would break the required check, so change it with care.
+  build:
+    # A fresh, throwaway Ubuntu machine hosted by GitHub for each run.
+    runs-on: ubuntu-latest
+
+    # Every "run" step below starts inside the backend folder,
+    # because that is where pom.xml and the Maven Wrapper live.
+    defaults:
+      run:
+        working-directory: backend
+
+    steps:
+      # Step 1: copy the repository code onto the runner machine.
+      # Without this the machine is empty and there is nothing to build.
+      - name: Check out code
+        uses: actions/checkout@v5
+
+      # Step 2: install Java 21 from Eclipse Temurin, the same JDK we use
+      # locally, so CI and laptops build with the same pinned version.
+      # cache: maven saves downloaded dependencies between runs, which
+      # makes later runs much faster. The cache key comes from pom.xml,
+      # so changing a dependency automatically refreshes the cache.
+      - name: Set up Java 21
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+
+      # Step 3: make the Maven Wrapper script runnable on Linux.
+      # The file was committed from Windows, which does not track the
+      # "executable" flag, so Linux would refuse to run it ("Permission
+      # denied"). This step only changes the runner's copy, not the repo.
+      - name: Make Maven Wrapper executable
+        run: chmod +x mvnw
+
+      # Step 4: run the full build.
+      # ./mvnw uses the Maven version pinned in the wrapper, not whatever
+      # happens to be installed on the runner.
+      # -B is batch mode: no interactive prompts and cleaner CI logs.
+      # verify runs compile, all tests, and packaging checks. If any test
+      # fails, this step fails, the job fails, and merging is blocked.
+      - name: Build and test
+        run: ./mvnw -B verify
