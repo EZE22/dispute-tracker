@@ -236,6 +236,68 @@
 					</execution>
 				</executions>
 			</plugin>
+			<!--
+				SpotBugs: a static analysis tool that finds likely bugs.
+				How it differs from the other two checks:
+				  Spotless   fixes layout (spaces, line breaks, import order).
+				  Checkstyle checks the source text against style rules.
+				  SpotBugs   reads the COMPILED bytecode and looks for real bug
+				             patterns, such as comparing Strings with ==,
+				             ignoring a return value that matters, or a possible
+				             null pointer dereference.
+				A reader might think it needs the code to run. It does not;
+				it inspects the .class files in target/classes after compile.
+				Version: 4.10.5.0 is the latest plugin release and bundles
+				SpotBugs 4.10.5, which supports Java 21 bytecode. The fourth
+				number is the plugin's own patch level.
+			-->
+			<plugin>
+				<groupId>com.github.spotbugs</groupId>
+				<artifactId>spotbugs-maven-plugin</artifactId>
+				<version>4.10.5.0</version>
+				<configuration>
+					<!--
+						effort Max: run every detector with the deepest analysis.
+						It is slower, but our codebase is small, and finding a
+						bug here is far cheaper than finding it in production.
+					-->
+					<effort>Max</effort>
+					<!--
+						threshold Medium: report bugs ranked Medium or High
+						confidence. Low confidence findings are mostly noise and
+						would train people to ignore the tool.
+					-->
+					<threshold>Medium</threshold>
+					<!-- Fail the build when any reported bug is found. -->
+					<failOnError>true</failOnError>
+					<!--
+						includeTests false: only analyze production code.
+						Why: test code uses patterns on purpose that SpotBugs
+						flags, such as mocks, fields injected by Spring with
+						@Autowired, and deliberately ignored results. Scanning
+						tests would create noise, not catch customer facing
+						bugs. Checkstyle still checks test code for style.
+					-->
+					<includeTests>false</includeTests>
+				</configuration>
+				<executions>
+					<execution>
+						<!--
+							Runs "spotbugs:check" during the verify phase, after
+							compile, Spotless and Checkstyle. "check" runs the
+							analysis and then fails the build if bugs were found.
+							CI runs ./mvnw -B verify, so a bug blocks the merge.
+							Run it alone locally with: .\mvnw spotbugs:check
+							To see findings in a browser: .\mvnw spotbugs:gui
+						-->
+						<id>spotbugs-check</id>
+						<phase>verify</phase>
+						<goals>
+							<goal>check</goal>
+						</goals>
+					</execution>
+				</executions>
+			</plugin>
 		</plugins>
 	</build>
 
