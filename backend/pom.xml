@@ -165,6 +165,77 @@
 					</execution>
 				</executions>
 			</plugin>
+			<!--
+				Checkstyle: a static analysis tool that reads our Java source
+				and reports rule violations without running the code.
+				How it differs from Spotless: Spotless fixes layout (spaces,
+				line breaks, import order). Checkstyle checks things a
+				formatter cannot fix, such as naming rules, missing Javadoc,
+				and risky constructs. The two work as a pair.
+				Version: the plugin and the Checkstyle engine are pinned
+				separately. The plugin ships with an old engine by default,
+				so we override it below with a recent one.
+			-->
+			<plugin>
+				<groupId>org.apache.maven.plugins</groupId>
+				<artifactId>maven-checkstyle-plugin</artifactId>
+				<version>3.6.0</version>
+				<dependencies>
+					<!--
+						The actual Checkstyle engine and its rule set.
+						Pinned so the rules do not change under us between runs.
+						This also decides which google_checks.xml we get, because
+						that file is bundled inside this jar.
+					-->
+					<dependency>
+						<groupId>com.puppycrawl.tools</groupId>
+						<artifactId>checkstyle</artifactId>
+						<version>14.5.0</version>
+					</dependency>
+				</dependencies>
+				<configuration>
+					<!--
+						The rule set: Google's Java style rules, bundled with
+						Checkstyle. We chose it because Spotless already formats
+						with Google Java Format, so indentation (2 spaces), line
+						length (100) and import order agree. Using a different
+						style here would make the two tools fight each other.
+					-->
+					<configLocation>google_checks.xml</configLocation>
+					<!--
+						Also check src/test/java. Tests are code that a
+						customer's team will read and maintain too.
+					-->
+					<includeTestSourceDirectory>true</includeTestSourceDirectory>
+					<!-- Print each violation in the build log so it is easy to find. -->
+					<consoleOutput>true</consoleOutput>
+					<!-- Any violation at or above violationSeverity fails the build. -->
+					<failOnViolation>true</failOnViolation>
+					<!--
+						google_checks.xml reports every rule as a "warning", not an
+						"error". The default threshold is "error", which would let
+						every Google rule pass silently. Setting it to "warning"
+						makes those rules actually block the build.
+						A reader might think warnings are harmless here. They are not.
+					-->
+					<violationSeverity>warning</violationSeverity>
+				</configuration>
+				<executions>
+					<execution>
+						<!--
+							Runs "checkstyle:check" during the verify phase, next to
+							Spotless. CI runs ./mvnw -B verify, so a violation fails
+							CI and blocks the merge into main.
+							Run it alone locally with: .\mvnw checkstyle:check
+						-->
+						<id>checkstyle-check</id>
+						<phase>verify</phase>
+						<goals>
+							<goal>check</goal>
+						</goals>
+					</execution>
+				</executions>
+			</plugin>
 		</plugins>
 	</build>
 
