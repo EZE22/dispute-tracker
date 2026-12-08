@@ -73,3 +73,23 @@ jobs:
       # fails, this step fails, the job fails, and merging is blocked.
       - name: Build and test
         run: ./mvnw -B verify
+
+      # Step 5: save the coverage report so you can download it from the
+      # run's Summary page in the GitHub Actions tab.
+      # if: always() runs this step even when the build failed. That is the
+      # case where the report matters most, for example when coverage
+      # dropped below the 70% floor and you need to see which lines.
+      # A reader might expect a failed step to stop the job. It does, for
+      # normal steps; always() is the explicit exception.
+      - name: Upload coverage report
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          # The name shown in the Artifacts list for this run.
+          name: coverage-report
+          # Paths here are from the repo root. The working-directory
+          # default only applies to "run" steps, not "uses" steps.
+          path: backend/target/site/jacoco
+          # If the build failed before the report was made, warn
+          # instead of failing a second time with a confusing error.
+          if-no-files-found: warn
