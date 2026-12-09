@@ -1,0 +1,114 @@
+{
+  "info": {
+    "name": "Dispute Tracker API",
+    "description": "Try the dispute API against a locally running app. Start Postgres with docker compose up -d and the app with .\\mvnw spring-boot:run, then run the requests in order. Request 1 saves the new dispute id for request 2.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:8080" },
+    { "key": "disputeId", "value": "" }
+  ],
+  "item": [
+    {
+      "name": "1. Create dispute (201)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('returns 201 Created', () => pm.response.to.have.status(201));",
+              "pm.test('has a Location header', () => pm.response.to.have.header('Location'));",
+              "pm.test('new dispute is OPEN', () => pm.expect(pm.response.json().status).to.eql('OPEN'));",
+              "pm.collectionVariables.set('disputeId', pm.response.json().id);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "url": "{{baseUrl}}/api/disputes",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"transactionId\": 1,\n  \"reason\": \"I did not make this purchase\"\n}"
+        }
+      }
+    },
+    {
+      "name": "2. Read dispute (200)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('returns 200 OK', () => pm.response.to.have.status(200));",
+              "pm.test('is the dispute we created', () => pm.expect(String(pm.response.json().id)).to.eql(String(pm.collectionVariables.get('disputeId'))));"
+            ]
+          }
+        }
+      ],
+      "request": { "method": "GET", "url": "{{baseUrl}}/api/disputes/{{disputeId}}" }
+    },
+    {
+      "name": "3. Create on unknown transaction (404)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('returns 404 Not Found', () => pm.response.to.have.status(404));",
+              "pm.test('names the missing transaction', () => pm.expect(pm.response.json().detail).to.eql('Card transaction 999 was not found'));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "url": "{{baseUrl}}/api/disputes",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"transactionId\": 999,\n  \"reason\": \"I did not make this purchase\"\n}"
+        }
+      }
+    },
+    {
+      "name": "4. Create with blank reason (400)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('returns 400 Bad Request', () => pm.response.to.have.status(400));",
+              "pm.test('body is Problem Details', () => pm.expect(pm.response.headers.get('Content-Type')).to.include('application/problem+json'));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "url": "{{baseUrl}}/api/disputes",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"transactionId\": 1,\n  \"reason\": \"   \"\n}"
+        }
+      }
+    },
+    {
+      "name": "5. Read unknown dispute (404)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('returns 404 Not Found', () => pm.response.to.have.status(404));",
+              "pm.test('names the missing dispute', () => pm.expect(pm.response.json().detail).to.eql('Dispute 999999 was not found'));"
+            ]
+          }
+        }
+      ],
+      "request": { "method": "GET", "url": "{{baseUrl}}/api/disputes/999999" }
+    }
+  ]
+}
