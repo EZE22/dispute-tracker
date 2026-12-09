@@ -12,11 +12,13 @@ import org.testcontainers.utility.DockerImageName;
  * <p>Import it with {@code @Import(TestcontainersConfiguration.class)}. Spring caches the test
  * context, so tests that import the same configuration share one container per run.
  *
+ * <p>Public so tests in feature packages, such as transaction, can import it.
+ *
  * <p>A reader might get wrong: this is not the Docker Compose database. Tests never touch local
  * data, and Docker must be running.
  */
 @TestConfiguration(proxyBeanMethods = false)
-class TestcontainersConfiguration {
+public class TestcontainersConfiguration {
 
   /**
    * Starts PostgreSQL in Docker and connects Spring to it.

@@ -45,6 +45,15 @@
 			<groupId>org.springframework.boot</groupId>
 			<artifactId>spring-boot-starter-webmvc</artifactId>
 		</dependency>
+		<!--
+			Spring Data JPA + Hibernate: maps table rows to Java objects and
+			generates repository code, so we write no SQL for simple reads.
+			No version tag: Spring Boot picks a tested Hibernate version.
+		-->
+		<dependency>
+			<groupId>org.springframework.boot</groupId>
+			<artifactId>spring-boot-starter-data-jpa</artifactId>
+		</dependency>
 
 		<!--
 			Flyway starter: database migrations, plus Spring JDBC and the
@@ -86,6 +95,15 @@
 		<dependency>
 			<groupId>org.springframework.boot</groupId>
 			<artifactId>spring-boot-starter-webmvc-test</artifactId>
+			<scope>test</scope>
+		</dependency>
+		<!--
+			Test support for @DataJpaTest: starts only the data layer, not the
+			web layer, so repository tests are fast and focused.
+		-->
+		<dependency>
+			<groupId>org.springframework.boot</groupId>
+			<artifactId>spring-boot-starter-data-jpa-test</artifactId>
 			<scope>test</scope>
 		</dependency>
 		<!--
