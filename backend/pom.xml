@@ -46,6 +46,15 @@
 			<artifactId>spring-boot-starter-webmvc</artifactId>
 		</dependency>
 		<!--
+			Bean Validation (Hibernate Validator). Lets request objects declare
+			rules like @NotNull and @NotBlank, which Spring checks before the
+			controller method runs. Bad input becomes a 400, not a crash.
+		-->
+		<dependency>
+			<groupId>org.springframework.boot</groupId>
+			<artifactId>spring-boot-starter-validation</artifactId>
+		</dependency>
+		<!--
 			Spring Data JPA + Hibernate: maps table rows to Java objects and
 			generates repository code, so we write no SQL for simple reads.
 			No version tag: Spring Boot picks a tested Hibernate version.
