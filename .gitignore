@@ -17,3 +17,6 @@ buildNumber.properties
 .classpath
 
 .vscode/
+# Local secrets: real passwords live here, never committed.
+# .env.example is the committed template.
+.env
