@@ -8,6 +8,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.context.annotation.Import;
 import org.springframework.test.web.servlet.MockMvc;
 
 /**
@@ -32,6 +33,9 @@ import org.springframework.test.web.servlet.MockMvc;
 // In Spring Boot 4 this annotation lives in the spring-boot-webmvc-test
 // module, which is why the import path includes "webmvc.test".
 @AutoConfigureMockMvc
+// @Import adds the shared Testcontainers setup, so this test gets a real
+// PostgreSQL database instead of failing with "no suitable driver class".
+@Import(TestcontainersConfiguration.class)
 class HealthEndpointTest {
 
   // MockMvc is a test tool that "pretends to be a browser": it sends

@@ -46,6 +46,38 @@
 			<artifactId>spring-boot-starter-webmvc</artifactId>
 		</dependency>
 
+		<!--
+			Flyway starter: database migrations, plus Spring JDBC and the
+			HikariCP connection pool. On startup Flyway runs any SQL file in
+			src/main/resources/db/migration that has not run yet, in version
+			order, and records it in the flyway_schema_history table.
+			No version tag: Spring Boot's parent picks a tested version.
+		-->
+		<dependency>
+			<groupId>org.springframework.boot</groupId>
+			<artifactId>spring-boot-starter-flyway</artifactId>
+		</dependency>
+		<!--
+			PostgreSQL support for Flyway. Since Flyway 10, each database
+			lives in its own jar. Without this, Flyway fails at startup with
+			"Unsupported Database: PostgreSQL".
+		-->
+		<dependency>
+			<groupId>org.flywaydb</groupId>
+			<artifactId>flyway-database-postgresql</artifactId>
+		</dependency>
+		<!--
+			PostgreSQL JDBC driver: the code that lets Java talk to PostgreSQL.
+			runtime scope: our code never imports driver classes directly; it
+			goes through the standard JDBC interfaces. The driver is only needed
+			when the app runs, so the compiler cannot let us depend on it by mistake.
+		-->
+		<dependency>
+			<groupId>org.postgresql</groupId>
+			<artifactId>postgresql</artifactId>
+			<scope>runtime</scope>
+		</dependency>
+
 		<dependency>
 			<groupId>org.springframework.boot</groupId>
 			<artifactId>spring-boot-starter-actuator-test</artifactId>
@@ -54,6 +86,46 @@
 		<dependency>
 			<groupId>org.springframework.boot</groupId>
 			<artifactId>spring-boot-starter-webmvc-test</artifactId>
+			<scope>test</scope>
+		</dependency>
+		<!--
+			Test helpers for Flyway and JDBC (Spring Boot 4 splits test support
+			per feature, like the webmvc-test starter above).
+		-->
+		<dependency>
+			<groupId>org.springframework.boot</groupId>
+			<artifactId>spring-boot-starter-flyway-test</artifactId>
+			<scope>test</scope>
+		</dependency>
+		<!--
+			Spring Boot's Testcontainers support. Gives us @ServiceConnection:
+			Spring reads the container's random URL, user and password itself,
+			so tests never hard code connection details.
+		-->
+		<dependency>
+			<groupId>org.springframework.boot</groupId>
+			<artifactId>spring-boot-testcontainers</artifactId>
+			<scope>test</scope>
+		</dependency>
+		<!--
+			Testcontainers PostgreSQL module: starts a real, throwaway PostgreSQL
+			in Docker for tests, then deletes it. Docker must be running.
+			A reader might think this uses the Compose database. It does not;
+			tests get their own clean database every run.
+			Testcontainers 2.x renamed the artifact to "testcontainers-postgresql".
+		-->
+		<dependency>
+			<groupId>org.testcontainers</groupId>
+			<artifactId>testcontainers-postgresql</artifactId>
+			<scope>test</scope>
+		</dependency>
+		<!--
+			JUnit 5 integration: lets JUnit start a container before tests
+			and stop it after, using @Testcontainers and @Container.
+		-->
+		<dependency>
+			<groupId>org.testcontainers</groupId>
+			<artifactId>testcontainers-junit-jupiter</artifactId>
 			<scope>test</scope>
 		</dependency>
 	</dependencies>
