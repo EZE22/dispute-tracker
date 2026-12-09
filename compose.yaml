@@ -1,0 +1,39 @@
+# Local development database for the dispute tracker.
+# Start it:  docker compose up -d
+# Stop it:   docker compose down      (data is kept in the volume)
+# Wipe it:   docker compose down -v   (deletes the volume and all data)
+# Tests do NOT use this database; they start their own with Testcontainers.
+
+services:
+  postgres:
+    # Pinned version so every laptop runs the same database.
+    # 18.7 instead of 19.0: a .0 release is brand new; we wait for fixes.
+    # Alpine is a small Linux base, so the image downloads faster.
+    image: postgres:18.7-alpine
+    container_name: dispute-tracker-postgres
+    # Values come from the .env file next to this one, never from code.
+    # The ":?" form stops Compose with a clear error if a value is missing.
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:?set POSTGRES_DB in .env}
+      POSTGRES_USER: ${POSTGRES_USER:?set POSTGRES_USER in .env}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+    # "laptop port:container port". 127.0.0.1 means only this machine
+    # can connect, not other devices on your Wi-Fi.
+    ports:
+      - "127.0.0.1:${POSTGRES_PORT:-5432}:5432"
+    # A named volume keeps data when the container is removed.
+    # Postgres 18+ stores data under /var/lib/postgresql (not .../data).
+    volumes:
+      - postgres-data:/var/lib/postgresql
+    # Docker asks "are you ready?" every 5 seconds. pg_isready answers
+    # only when the database accepts connections, not just when it started.
+    # "$$" escapes "$" so the variable is read inside the container,
+    # not replaced by Compose on your laptop.
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  postgres-data:
